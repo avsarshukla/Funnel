@@ -1,0 +1,53 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  MASTER
+  TEACHER
+  STUDENT
+}
+
+model Institute {
+  id        String   @id @default(uuid())
+  name      String
+  code      String   @unique
+  createdAt DateTime @default(now())
+  users     User[]
+}
+
+model User {
+  id              String    @id @default(uuid())
+  instituteId     String?
+  institute       Institute? @relation(fields: [instituteId], references: [id], onDelete: SetNull)
+
+  role            Role
+  email           String    @unique
+  fullName        String
+  passwordHash    String
+  mustResetPw     Boolean   @default(false)
+  isActive        Boolean   @default(true)
+
+  // Single-session binding (swap for Redis later)
+  activeSessionId String?
+  sessionIssuedAt DateTime?
+
+  // Candidate-specific (nullable for masters/teachers)
+  enrollmentNo    String?
+  registrationNo  String?
+  candidateKey    String?
+  dob             DateTime?
+  photoUrl        String?
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([instituteId])
+  @@index([role])
+  @@index([enrollmentNo])
+}
