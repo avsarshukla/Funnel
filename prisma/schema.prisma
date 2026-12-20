@@ -33,10 +33,6 @@ model User {
   mustResetPw     Boolean   @default(false)
   isActive        Boolean   @default(true)
 
-  // Single-session binding (swap for Redis later)
-  activeSessionId String?
-  sessionIssuedAt DateTime?
-
   // Candidate-specific (nullable for masters/teachers)
   enrollmentNo    String?
   registrationNo  String?
@@ -47,7 +43,31 @@ model User {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
+  // Multiple sessions allowed for MASTER / TEACHER.
+  // STUDENT is enforced to one active session by app logic (see lib/auth.ts).
+  sessions        Session[]
+
   @@index([instituteId])
   @@index([role])
   @@index([enrollmentNo])
+}
+
+model Session {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // SHA-256 of the raw token (raw token lives only in the browser cookie)
+  tokenHash  String   @unique
+
+  // Non-secret metadata (surfaced in a future "active sessions" screen)
+  userAgent  String?
+  ip         String?
+
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
 }
