@@ -3,6 +3,16 @@ import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
+// Hard-refuse to run against production unless explicitly enabled.
+// Prevents `npm run db:seed` from leaking test credentials into a live DB.
+if (process.env.ALLOW_SEED !== "1") {
+  console.error("❌ Refusing to seed without ALLOW_SEED=1.");
+  console.error("   This guard prevents accidental seeding of a production database.");
+  console.error("   Run: ALLOW_SEED=1 npm run db:seed        (Linux / macOS)");
+  console.error('        $env:ALLOW_SEED="1"; npm run db:seed (PowerShell)');
+  process.exit(1);
+}
+
 async function main() {
   const institute = await prisma.institute.upsert({
     where: { code: "DEMO" },
